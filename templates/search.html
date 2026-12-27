@@ -1,0 +1,1 @@
+{% extends 'base.html' %}{% block content %}<div class="panel"><p class="tag">FLEET SEARCH</p><h2>Results for: {{ q|safe }}</h2><form><input name="q" value="{{q}}"><button>Search</button></form><div class="cards">{% for r in results %}<div><h3>{{r}}</h3><p>From $60 / day</p></div>{% endfor %}</div></div>{% endblock %}
