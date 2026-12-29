@@ -37,7 +37,7 @@ def login():
         sql_u = u.rstrip() + ' ' if u.rstrip().endswith('--') else u
         # Deliberately vulnerable SQL injection for the login-bypass exercise.
         try:
-            row = query(f"SELECT * FROM users WHERE username='{sql_u}' AND password='{p}' ORDER BY (username='admin') DESC LIMIT 1", one=True)
+            row = query(f"SELECT * FROM (SELECT * FROM users ORDER BY (username='admin') DESC) AS ordered_users WHERE username='{sql_u}' AND password='{p}' LIMIT 1", one=True)
         except mysql.connector.Error:
             # Keep malformed training attempts inside the lab instead of returning a 500 page.
             row = None
