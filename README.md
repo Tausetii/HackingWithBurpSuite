@@ -65,6 +65,8 @@ chmod +x reset-lab.sh
 
 This removes only the containers, networks, and named volumes belonging to this Compose project, then recreates the database from `schema.sql`.
 
+The database and CTF progress are separate. Database resets do not erase browser cookies. Use the **Reset my CTF progress** button on `/ctf`, or clear the site cookies in the student browser, to reset completed objectives.
+
 ```bash
 docker compose down --volumes --remove-orphans
 docker compose up --build

@@ -142,4 +142,11 @@ def submit_flag():
         session['ctf_message'] = 'That flag is not correct yet.'
     return redirect('/ctf')
 
+@app.route('/ctf/reset', methods=['POST'])
+def reset_ctf():
+    session.pop('flags', None)
+    session.pop('revealed_flag', None)
+    session['ctf_message'] = 'CTF progress reset for this browser session.'
+    return redirect('/ctf')
+
 if __name__ == '__main__': app.run(host='0.0.0.0', port=8080, debug=False)
