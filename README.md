@@ -48,7 +48,7 @@ Use Burp Proxy and Repeater against the local app. The vulnerable routes are:
 - **Web-shell upload / RCE:** `POST /upload` with a `.py` file, then request `/uploads/<name>?cmd=id`. This is intentionally enabled only in the lab container.
 - **JWT unverified signature:** `GET /jwt-admin`; the token payload is decoded and trusted without verifying its signature. Change `role` to `admin` in a captured token and resend it.
 
-The `/internal/secret` endpoint is only meant to demonstrate SSRF reaching a service on the same application. The upload directory is disposable and is not mounted from the host.
+The fleet-pulse endpoint is intentionally harmless. The SSRF exercise is completed by making the server-side fetch target loopback instead of the provided fleet service. The upload directory is disposable and is not mounted from the host.
 
 ## CTF mode
 

@@ -1,4 +1,5 @@
 import os, subprocess, jwt, requests
+from urllib.parse import urlparse
 from flask import Flask, request, redirect, session, render_template, make_response, send_file
 import mysql.connector
 
@@ -83,16 +84,13 @@ def admin():
 @app.route('/admin/fetch')
 def fetch():
     url = request.args.get('url','')
-    if '127.0.0.1' in url or 'localhost' in url: award('ssrf')
+    if urlparse(url).hostname in ('127.0.0.1', 'localhost', '::1'): award('ssrf')
     try: body = requests.get(url, timeout=3).text
     except Exception as e: body = str(e)
     return render_template('result.html', title='Server fetch result', body=body)
 
 @app.route('/fleet-pulse-7xq9')
 def fleet_pulse(): return 'Fleet pulse: all rental vehicles available. No customer data is exposed.'
-
-@app.route('/internal/secret')
-def internal(): return 'Internal fleet service: SWIFT-TRAINING-ONLY-8842'
 
 @app.route('/download')
 def download():
@@ -150,6 +148,8 @@ def reset_ctf():
     session.pop('flags', None)
     session.pop('revealed_flag', None)
     session['ctf_message'] = 'CTF progress reset for this browser session.'
-    return redirect('/ctf')
+    response = redirect('/ctf')
+    response.set_cookie('isAdmin', 'false', httponly=False, samesite='Lax')
+    return response
 
 if __name__ == '__main__': app.run(host='0.0.0.0', port=8080, debug=False)
