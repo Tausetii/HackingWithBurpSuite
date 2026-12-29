@@ -12,7 +12,7 @@ def award(key):
 
 @app.context_processor
 def lab_state():
-    return {'revealed_flag': session.get('revealed_flag')}
+    return {'revealed_flag': session.get('revealed_flag'), 'user': session.get('user')}
 
 @app.after_request
 def default_admin_cookie(response):
