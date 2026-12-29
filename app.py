@@ -88,6 +88,9 @@ def fetch():
     except Exception as e: body = str(e)
     return render_template('result.html', title='Server fetch result', body=body)
 
+@app.route('/fleet-pulse-7xq9')
+def fleet_pulse(): return 'Fleet pulse: all rental vehicles available. No customer data is exposed.'
+
 @app.route('/internal/secret')
 def internal(): return 'Internal fleet service: SWIFT-TRAINING-ONLY-8842'
 

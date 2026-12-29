@@ -41,7 +41,7 @@ Use Burp Proxy and Repeater against the local app. The vulnerable routes are:
 - **SQLi login bypass:** `POST /login`; the query is string-concatenated. For MySQL, try `alice' OR '1'='1' #` as the username, or use `--` without needing to add a trailing space.
 - **Reflected XSS:** `GET /search?q=...`; the query is inserted into HTML without encoding.
 - **Stored XSS:** `POST /comments`; comments are stored and rendered without encoding. The comment is persisted, then rendered on the redirected reviews page.
-- **Basic SSRF:** `GET /admin/fetch?url=http://127.0.0.1:8080/internal/secret`; the server fetches arbitrary URLs.
+- **Basic SSRF:** the admin portal’s fleet-status fetch feature can be manipulated so the server retrieves an internal-only resource.
 - **Path traversal / absolute path bypass:** `GET /download?file=...`; `../` is blocked, but an absolute path is accepted. `/etc/hosts` is a safe starting point in the container.
 - **IDOR:** `GET /booking?id=2`; booking ownership is not checked.
 - **Cookie-based role control:** `/admin` trusts the client-controlled `isAdmin` cookie. A new session receives `isAdmin=false`.
