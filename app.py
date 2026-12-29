@@ -1,5 +1,6 @@
 import os, subprocess, jwt, requests
 from urllib.parse import urlparse
+from urllib.parse import quote
 from flask import Flask, request, redirect, session, render_template, make_response, send_file
 import mysql.connector
 
@@ -107,14 +108,19 @@ def upload():
         if f:
             f.save(os.path.join(UPLOADS, f.filename))
             if f.filename.endswith('.py'): award('upload')
-            return redirect('/upload')
-    return render_template('upload.html')
+            return redirect('/upload?uploaded=' + quote(f.filename))
+    return render_template('upload.html', uploaded=request.args.get('uploaded'))
 
 @app.route('/uploads/<path:name>')
 def uploaded(name):
     path = os.path.join(UPLOADS, name)
     if name.endswith('.py'):
-        return subprocess.check_output(['python', path, request.args.get('cmd','')], text=True, stderr=subprocess.STDOUT)
+        try:
+            return subprocess.check_output(['python', path, request.args.get('cmd','')], text=True, stderr=subprocess.STDOUT)
+        except subprocess.CalledProcessError as error:
+            return f'Uploaded script failed with exit code {error.returncode}:\n\n{error.output}', 500
+        except OSError as error:
+            return f'Unable to execute uploaded script: {error}', 500
     return send_file(path)
 
 @app.route('/jwt-admin')
