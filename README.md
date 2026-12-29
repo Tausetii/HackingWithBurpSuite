@@ -52,7 +52,7 @@ The `/internal/secret` endpoint is only meant to demonstrate SSRF reaching a ser
 
 ## CTF mode
 
-Open `/ctf` for the student mission route. The recommended order is SQLi login bypass, IDOR, request-parameter role escalation, reflected XSS, stored XSS, SSRF, absolute-path file read, web-shell upload, and JWT signature bypass. Completing each exercise in the same browser session awards a flag shown on the CTF Guide page.
+Open `/ctf` for the student mission route. The guide gives only broad objectives. Students submit each discovered flag through the form on that page; a correct submission marks the objective complete in that browser session. The recommended order is SQLi login bypass, IDOR, request-parameter role escalation, reflected XSS, stored XSS, SSRF, absolute-path file read, web-shell upload, and JWT signature bypass.
 
 ## Resetting data
 

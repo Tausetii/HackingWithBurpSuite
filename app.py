@@ -8,10 +8,11 @@ UPLOADS = os.path.join(os.getcwd(), 'uploads')
 FLAGS = {'sqli':'SWIFT{query_strings_unlock_the_fleet}','idor':'SWIFT{object_ids_need_authorization}','role':'SWIFT{never_trust_the_role_parameter}','rxss':'SWIFT{reflected_input_needs_contextual_encoding}','sxss':'SWIFT{stored_content_is_still_untrusted}','ssrf':'SWIFT{the_server_can_reach_what_you_cannot}','path':'SWIFT{absolute_paths_are_paths_too}','upload':'SWIFT{uploads_are_not_executable_code}','jwt':'SWIFT{signatures_must_be_verified}'}
 
 def award(key):
-    session.setdefault('flags', [])
-    if key not in session['flags']:
-        session['flags'].append(key)
-        session.modified = True
+    session['revealed_flag'] = FLAGS[key]
+
+@app.context_processor
+def lab_state():
+    return {'revealed_flag': session.get('revealed_flag')}
 
 def db():
     return mysql.connector.connect(host=os.environ.get('DB_HOST','db'), user=os.environ.get('DB_USER','swift'), password=os.environ.get('DB_PASSWORD','swiftpass'), database=os.environ.get('DB_NAME','swift'))
@@ -113,7 +114,19 @@ def jwt_admin():
 
 @app.route('/ctf')
 def ctf():
-    stages = [('01','SQL injection login bypass','sqli','POST /login'),('02','Insecure direct object reference','idor','GET /booking?id=2'),('03','Request-parameter role escalation','role','GET /admin?role=admin'),('04','Reflected XSS','rxss','GET /search?q=...'),('05','Stored XSS','sxss','POST /comments'),('06','Server-side request forgery','ssrf','GET /admin/fetch?url=...'),('07','Absolute-path file read','path','GET /download?file=/etc/hosts'),('08','Web-shell upload','upload','POST /upload then GET /uploads/...'),('09','JWT signature bypass','jwt','GET /jwt-admin')]
-    return render_template('ctf.html', stages=stages, flags=FLAGS, solved=session.get('flags', []))
+    stages = [('01','SQL injection login bypass','sqli','Find a way to bypass the login page to get into the admin account.'),('02','Insecure direct object reference','idor','Access another customer’s booking without being that customer.'),('03','Request-parameter role escalation','role','Gain access to the administration area as a regular customer.'),('04','Reflected XSS','rxss','Make attacker-controlled content execute when a search result is viewed.'),('05','Stored XSS','sxss','Persist attacker-controlled content so it executes for later visitors.'),('06','Server-side request forgery','ssrf','Make the application retrieve a resource from its own internal network.'),('07','Absolute-path file read','path','Read a local file that should not be exposed through the download feature.'),('08','Web-shell upload','upload','Upload a file that gives you command execution on the lab server.'),('09','JWT signature bypass','jwt','Reach the admin area by abusing trust in an authentication token.')]
+    return render_template('ctf.html', stages=stages, solved=session.get('flags', []), message=session.pop('ctf_message', None))
+
+@app.route('/ctf/submit', methods=['POST'])
+def submit_flag():
+    submitted = request.form.get('flag','').strip()
+    key = next((key for key, value in FLAGS.items() if value == submitted), None)
+    if key:
+        session.setdefault('flags', [])
+        if key not in session['flags']: session['flags'].append(key)
+        session['ctf_message'] = 'Flag accepted. Objective marked complete.'
+    else:
+        session['ctf_message'] = 'That flag is not correct yet.'
+    return redirect('/ctf')
 
 if __name__ == '__main__': app.run(host='0.0.0.0', port=8080, debug=False)
