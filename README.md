@@ -1,6 +1,6 @@
 # SWIFT Car Rentals — Burp Suite Training Lab
 
-An intentionally vulnerable Flask + MySQL web application for an isolated cybersecurity club lab. It reproduces common training scenarios inspired by PortSwigger labs: SQL injection login bypass, reflected/stored XSS, SSRF, path traversal, IDOR, request-parameter role escalation, web-shell upload, and JWT signature bypass.
+An intentionally vulnerable Flask + MySQL web application for an isolated cybersecurity club lab. It reproduces common training scenarios inspired by PortSwigger labs: SQL injection login bypass, reflected/stored XSS, SSRF, path traversal, IDOR, cookie-based access control, web-shell upload, and JWT signature bypass.
 
 > **Safety:** Run only on a disposable VM or private lab network. This project is deliberately insecure and must not be exposed to the Internet or used against systems you do not own.
 
@@ -38,13 +38,13 @@ Stop and remove the lab database with `docker compose down -v`.
 
 Use Burp Proxy and Repeater against the local app. The vulnerable routes are:
 
-- **SQLi login bypass:** `POST /login`; the query is string-concatenated. For MySQL, try `alice' OR '1'='1' #` as the username. The `#` comments out the remainder of the query.
+- **SQLi login bypass:** `POST /login`; the query is string-concatenated. For MySQL, try `alice' OR '1'='1' #` as the username, or use `--` without needing to add a trailing space.
 - **Reflected XSS:** `GET /search?q=...`; the query is inserted into HTML without encoding.
-- **Stored XSS:** `POST /comments`; comments are stored and rendered without encoding.
+- **Stored XSS:** `POST /comments`; comments are stored and rendered without encoding. The comment is persisted, then rendered on the redirected reviews page.
 - **Basic SSRF:** `GET /admin/fetch?url=http://127.0.0.1:8080/internal/secret`; the server fetches arbitrary URLs.
 - **Path traversal / absolute path bypass:** `GET /download?file=...`; `../` is blocked, but an absolute path is accepted. `/etc/hosts` is a safe starting point in the container.
 - **IDOR:** `GET /booking?id=2`; booking ownership is not checked.
-- **Request-parameter role control:** `GET /admin?role=admin`; the role is trusted from the request.
+- **Cookie-based role control:** `/admin` trusts the client-controlled `isAdmin` cookie. A new session receives `isAdmin=false`.
 - **Web-shell upload / RCE:** `POST /upload` with a `.py` file, then request `/uploads/<name>?cmd=id`. This is intentionally enabled only in the lab container.
 - **JWT unverified signature:** `GET /jwt-admin`; the token payload is decoded and trusted without verifying its signature. Change `role` to `admin` in a captured token and resend it.
 
@@ -52,7 +52,7 @@ The `/internal/secret` endpoint is only meant to demonstrate SSRF reaching a ser
 
 ## CTF mode
 
-Open `/ctf` for the student mission route. The guide gives only broad objectives. Students submit each discovered flag through the form on that page; a correct submission marks the objective complete in that browser session. The recommended order is SQLi login bypass, IDOR, request-parameter role escalation, reflected XSS, stored XSS, SSRF, absolute-path file read, web-shell upload, and JWT signature bypass.
+Open `/ctf` for the student mission route. The guide gives only broad objectives. Students submit each discovered flag through the form on that page; a correct submission marks the objective complete in that browser session. The recommended order is SQLi login bypass, IDOR, cookie-based access control, reflected XSS, stored XSS, SSRF, absolute-path file read, web-shell upload, and JWT signature bypass.
 
 ## Resetting data
 

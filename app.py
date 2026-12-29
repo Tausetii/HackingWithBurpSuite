@@ -14,6 +14,12 @@ def award(key):
 def lab_state():
     return {'revealed_flag': session.get('revealed_flag')}
 
+@app.after_request
+def default_admin_cookie(response):
+    if 'isAdmin' not in request.cookies:
+        response.set_cookie('isAdmin', 'false', httponly=False, samesite='Lax')
+    return response
+
 def db():
     return mysql.connector.connect(host=os.environ.get('DB_HOST','db'), user=os.environ.get('DB_USER','swift'), password=os.environ.get('DB_PASSWORD','swiftpass'), database=os.environ.get('DB_NAME','swift'))
 
@@ -28,9 +34,10 @@ def login():
     error = None
     if request.method == 'POST':
         u, p = request.form.get('username',''), request.form.get('password','')
+        sql_u = u.rstrip() + ' ' if u.rstrip().endswith('--') else u
         # Deliberately vulnerable SQL injection for the login-bypass exercise.
         try:
-            row = query(f"SELECT * FROM users WHERE username='{u}' AND password='{p}' LIMIT 1", one=True)
+            row = query(f"SELECT * FROM users WHERE username='{sql_u}' AND password='{p}' LIMIT 1", one=True)
         except mysql.connector.Error:
             # Keep malformed training attempts inside the lab instead of returning a 500 page.
             row = None
@@ -55,8 +62,10 @@ def comments():
     if request.method == 'POST':
         body = request.form.get('body','')
         query('INSERT INTO comments(author,body) VALUES (%s,%s)', (request.form.get('author','guest'), body))
-        if '<script' in body.lower() or 'onerror=' in body.lower(): award('sxss')
-    return render_template('comments.html', comments=query('SELECT * FROM comments ORDER BY id DESC'))
+        return redirect('/comments')
+    rows = query('SELECT * FROM comments ORDER BY id DESC')
+    if any('<script' in row['body'].lower() or 'onerror=' in row['body'].lower() for row in rows): award('sxss')
+    return render_template('comments.html', comments=rows)
 
 @app.route('/booking')
 def booking():
@@ -66,10 +75,10 @@ def booking():
 
 @app.route('/admin')
 def admin():
-    # Deliberately trusts a client-controlled role parameter.
-    role = request.args.get('role', session.get('role','customer'))
-    if request.args.get('role') == 'admin': award('role')
-    return render_template('admin.html', allowed=(role == 'admin'), role=role)
+    # Deliberately trusts a client-controlled cookie.
+    is_admin = request.cookies.get('isAdmin', 'false').lower() == 'true'
+    if is_admin: award('role')
+    return render_template('admin.html', allowed=is_admin, role=request.cookies.get('isAdmin', 'false'))
 
 @app.route('/admin/fetch')
 def fetch():
@@ -118,7 +127,7 @@ def jwt_admin():
 
 @app.route('/ctf')
 def ctf():
-    stages = [('01','SQL injection login bypass','sqli','Find a way to bypass the login page to get into the admin account.'),('02','Insecure direct object reference','idor','Access another customer’s booking without being that customer.'),('03','Request-parameter role escalation','role','Gain access to the administration area as a regular customer.'),('04','Reflected XSS','rxss','Make attacker-controlled content execute when a search result is viewed.'),('05','Stored XSS','sxss','Persist attacker-controlled content so it executes for later visitors.'),('06','Server-side request forgery','ssrf','Make the application retrieve a resource from its own internal network.'),('07','Absolute-path file read','path','Read a local file that should not be exposed through the download feature.'),('08','Web-shell upload','upload','Upload a file that gives you command execution on the lab server.'),('09','JWT signature bypass','jwt','Reach the admin area by abusing trust in an authentication token.')]
+    stages = [('01','SQL injection login bypass','sqli','Find a way to bypass the login page to get into the admin account.'),('02','Insecure direct object reference','idor','Access another customer’s booking without being that customer.'),('03','Cookie-based access control','role','Gain access to the administration area as a regular customer.'),('04','Reflected XSS','rxss','Make attacker-controlled content execute when a search result is viewed.'),('05','Stored XSS','sxss','Persist attacker-controlled content so it executes for later visitors.'),('06','Server-side request forgery','ssrf','Make the application retrieve a resource from its own internal network.'),('07','Absolute-path file read','path','Read a local file that should not be exposed through the download feature.'),('08','Web-shell upload','upload','Upload a file that gives you command execution on the lab server.'),('09','JWT signature bypass','jwt','Reach the admin area by abusing trust in an authentication token.')]
     return render_template('ctf.html', stages=stages, solved=session.get('flags', []), message=session.pop('ctf_message', None))
 
 @app.route('/ctf/submit', methods=['POST'])
