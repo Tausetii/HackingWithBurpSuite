@@ -24,7 +24,7 @@ def db():
     return mysql.connector.connect(host=os.environ.get('DB_HOST','db'), user=os.environ.get('DB_USER','swift'), password=os.environ.get('DB_PASSWORD','swiftpass'), database=os.environ.get('DB_NAME','swift'))
 
 def query(sql, args=(), one=False):
-    c = db(); cur = c.cursor(dictionary=True); cur.execute(sql, args); rows = cur.fetchall(); cur.close(); c.close(); return (rows[0] if rows else None) if one else rows
+    c = db(); cur = c.cursor(dictionary=True); cur.execute(sql, args); rows = cur.fetchall(); c.commit(); cur.close(); c.close(); return (rows[0] if rows else None) if one else rows
 
 @app.route('/')
 def home(): return render_template('home.html', user=session.get('user'))
