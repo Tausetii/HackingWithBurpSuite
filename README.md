@@ -16,6 +16,14 @@ docker compose up --build
 
 Open `http://localhost:8080`. The database is initialized automatically with demo users, bookings, and comments. No email, 2FA, or external account verification is used.
 
+To access the lab from another machine on the same LAN, use the Ubuntu host's LAN address, not the container address. For example, from Kali browse to `http://192.168.1.103:8080`. The `172.18.x.x` address belongs to Docker's private bridge network and is not the address other LAN machines should use. Start the lab with `sudo docker compose up --build` if your user has not been added to the `docker` group.
+
+If Ubuntu's firewall is enabled, allow only the local network:
+
+```bash
+sudo ufw allow from 192.168.1.0/24 to any port 8080 proto tcp
+```
+
 Stop and remove the lab database with `docker compose down -v`.
 
 ## Demo accounts
@@ -41,6 +49,10 @@ Use Burp Proxy and Repeater against the local app. The vulnerable routes are:
 - **JWT unverified signature:** `GET /jwt-admin`; the token payload is decoded and trusted without verifying its signature. Change `role` to `admin` in a captured token and resend it.
 
 The `/internal/secret` endpoint is only meant to demonstrate SSRF reaching a service on the same application. The upload directory is disposable and is not mounted from the host.
+
+## CTF mode
+
+Open `/ctf` for the student mission route. The recommended order is SQLi login bypass, IDOR, request-parameter role escalation, reflected XSS, stored XSS, SSRF, absolute-path file read, web-shell upload, and JWT signature bypass. Completing each exercise in the same browser session awards a flag shown on the CTF Guide page.
 
 ## Resetting data
 

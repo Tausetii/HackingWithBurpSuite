@@ -5,6 +5,13 @@ import mysql.connector
 app = Flask(__name__)
 app.secret_key = 'swift-lab-secret'
 UPLOADS = os.path.join(os.getcwd(), 'uploads')
+FLAGS = {'sqli':'SWIFT{query_strings_unlock_the_fleet}','idor':'SWIFT{object_ids_need_authorization}','role':'SWIFT{never_trust_the_role_parameter}','rxss':'SWIFT{reflected_input_needs_contextual_encoding}','sxss':'SWIFT{stored_content_is_still_untrusted}','ssrf':'SWIFT{the_server_can_reach_what_you_cannot}','path':'SWIFT{absolute_paths_are_paths_too}','upload':'SWIFT{uploads_are_not_executable_code}','jwt':'SWIFT{signatures_must_be_verified}'}
+
+def award(key):
+    session.setdefault('flags', [])
+    if key not in session['flags']:
+        session['flags'].append(key)
+        session.modified = True
 
 def db():
     return mysql.connector.connect(host=os.environ.get('DB_HOST','db'), user=os.environ.get('DB_USER','swift'), password=os.environ.get('DB_PASSWORD','swiftpass'), database=os.environ.get('DB_NAME','swift'))
@@ -22,7 +29,10 @@ def login():
         u, p = request.form.get('username',''), request.form.get('password','')
         # Deliberately vulnerable SQL injection for the login-bypass exercise.
         row = query(f"SELECT * FROM users WHERE username='{u}' AND password='{p}' LIMIT 1", one=True)
-        if row: session['user'] = row['username']; session['role'] = row['role']; return redirect('/')
+        if row:
+            session['user'] = row['username']; session['role'] = row['role']
+            if "'" in u and 'or' in u.lower(): award('sqli')
+            return redirect('/')
         error = 'Invalid credentials'
     return render_template('login.html', error=error)
 
@@ -32,28 +42,34 @@ def logout(): session.clear(); return redirect('/')
 @app.route('/search')
 def search():
     q = request.args.get('q','')
+    if '<script' in q.lower() or 'onerror=' in q.lower(): award('rxss')
     return render_template('search.html', q=q, results=['Swift Comet','Swift Nova','Swift Ranger'])
 
 @app.route('/comments', methods=['GET','POST'])
 def comments():
     if request.method == 'POST':
-        query('INSERT INTO comments(author,body) VALUES (%s,%s)', (request.form.get('author','guest'), request.form.get('body','')))
+        body = request.form.get('body','')
+        query('INSERT INTO comments(author,body) VALUES (%s,%s)', (request.form.get('author','guest'), body))
+        if '<script' in body.lower() or 'onerror=' in body.lower(): award('sxss')
     return render_template('comments.html', comments=query('SELECT * FROM comments ORDER BY id DESC'))
 
 @app.route('/booking')
 def booking():
     item = query('SELECT * FROM bookings WHERE id=%s', (request.args.get('id','1'),), one=True)
+    if request.args.get('id') not in (None, '1'): award('idor')
     return render_template('booking.html', booking=item)
 
 @app.route('/admin')
 def admin():
     # Deliberately trusts a client-controlled role parameter.
     role = request.args.get('role', session.get('role','customer'))
+    if request.args.get('role') == 'admin': award('role')
     return render_template('admin.html', allowed=(role == 'admin'), role=role)
 
 @app.route('/admin/fetch')
 def fetch():
     url = request.args.get('url','')
+    if '127.0.0.1' in url or 'localhost' in url: award('ssrf')
     try: body = requests.get(url, timeout=3).text
     except Exception as e: body = str(e)
     return render_template('result.html', title='Server fetch result', body=body)
@@ -66,6 +82,7 @@ def download():
     name = request.args.get('file','')
     if '..' in name: return 'Traversal sequence blocked', 400
     path = name if os.path.isabs(name) else os.path.join('/app', name)
+    if os.path.isabs(name): award('path')
     return send_file(path)
 
 @app.route('/upload', methods=['GET','POST'])
@@ -74,6 +91,7 @@ def upload():
         f = request.files.get('file')
         if f:
             f.save(os.path.join(UPLOADS, f.filename))
+            if f.filename.endswith('.py'): award('upload')
             return redirect('/upload')
     return render_template('upload.html')
 
@@ -90,6 +108,12 @@ def jwt_admin():
     if not token: token = jwt.encode({'user':'alice','role':'customer'}, 'training-secret', algorithm='HS256')
     try: claims = jwt.decode(token, options={'verify_signature': False})
     except Exception as e: return str(e), 400
+    if claims.get('role') == 'admin': award('jwt')
     return render_template('admin.html', allowed=(claims.get('role') == 'admin'), role=claims.get('role'))
+
+@app.route('/ctf')
+def ctf():
+    stages = [('01','SQL injection login bypass','sqli','POST /login'),('02','Insecure direct object reference','idor','GET /booking?id=2'),('03','Request-parameter role escalation','role','GET /admin?role=admin'),('04','Reflected XSS','rxss','GET /search?q=...'),('05','Stored XSS','sxss','POST /comments'),('06','Server-side request forgery','ssrf','GET /admin/fetch?url=...'),('07','Absolute-path file read','path','GET /download?file=/etc/hosts'),('08','Web-shell upload','upload','POST /upload then GET /uploads/...'),('09','JWT signature bypass','jwt','GET /jwt-admin')]
+    return render_template('ctf.html', stages=stages, flags=FLAGS, solved=session.get('flags', []))
 
 if __name__ == '__main__': app.run(host='0.0.0.0', port=8080, debug=False)
