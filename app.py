@@ -29,7 +29,11 @@ def login():
     if request.method == 'POST':
         u, p = request.form.get('username',''), request.form.get('password','')
         # Deliberately vulnerable SQL injection for the login-bypass exercise.
-        row = query(f"SELECT * FROM users WHERE username='{u}' AND password='{p}' LIMIT 1", one=True)
+        try:
+            row = query(f"SELECT * FROM users WHERE username='{u}' AND password='{p}' LIMIT 1", one=True)
+        except mysql.connector.Error:
+            # Keep malformed training attempts inside the lab instead of returning a 500 page.
+            row = None
         if row:
             session['user'] = row['username']; session['role'] = row['role']
             if "'" in u and 'or' in u.lower(): award('sqli')

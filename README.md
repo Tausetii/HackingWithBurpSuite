@@ -38,7 +38,7 @@ Stop and remove the lab database with `docker compose down -v`.
 
 Use Burp Proxy and Repeater against the local app. The vulnerable routes are:
 
-- **SQLi login bypass:** `POST /login`; the query is string-concatenated. Try `alice' OR '1'='1' -- ` as the username.
+- **SQLi login bypass:** `POST /login`; the query is string-concatenated. For MySQL, try `alice' OR '1'='1' #` as the username. The `#` comments out the remainder of the query.
 - **Reflected XSS:** `GET /search?q=...`; the query is inserted into HTML without encoding.
 - **Stored XSS:** `POST /comments`; comments are stored and rendered without encoding.
 - **Basic SSRF:** `GET /admin/fetch?url=http://127.0.0.1:8080/internal/secret`; the server fetches arbitrary URLs.
