@@ -37,13 +37,13 @@ def login():
         sql_u = u.rstrip() + ' ' if u.rstrip().endswith('--') else u
         # Deliberately vulnerable SQL injection for the login-bypass exercise.
         try:
-            row = query(f"SELECT * FROM users WHERE username='{sql_u}' AND password='{p}' LIMIT 1", one=True)
+            row = query(f"SELECT * FROM users WHERE username='{sql_u}' AND password='{p}' ORDER BY (username='admin') DESC LIMIT 1", one=True)
         except mysql.connector.Error:
             # Keep malformed training attempts inside the lab instead of returning a 500 page.
             row = None
         if row:
             session['user'] = row['username']; session['role'] = row['role']
-            if "'" in u and 'or' in u.lower(): award('sqli')
+            if row['username'] == 'admin': award('sqli')
             return redirect('/')
         error = 'Invalid credentials'
     return render_template('login.html', error=error)

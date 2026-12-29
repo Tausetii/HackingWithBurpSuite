@@ -32,7 +32,7 @@ Stop and remove the lab database with `docker compose down -v`. Plain `docker co
 |---|---|---|
 | `alice` | `alice123` | customer |
 | `bob` | `bob123` | customer |
-| `admin` | `admin123` | admin |
+| `admin` | Instructor-only strong password | admin |
 
 ## Lab map
 
