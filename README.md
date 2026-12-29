@@ -45,7 +45,7 @@ Use Burp Proxy and Repeater against the local app. The vulnerable routes are:
 - **Path traversal / absolute path bypass:** `GET /download?file=...`; `../` is blocked, but an absolute path is accepted. `/etc/hosts` is a safe starting point in the container.
 - **IDOR:** `GET /booking?id=2`; booking ownership is not checked.
 - **Cookie-based role control:** `/admin` trusts the client-controlled `isAdmin` cookie. A new session receives `isAdmin=false`.
-- **Web-shell upload / RCE:** `POST /upload` with a `.py` file, then request `/uploads/<name>?cmd=id`. This is intentionally enabled only in the lab container.
+- **Web-shell upload / RCE:** upload a `.py` file, then request the uploaded file using the execution link shown by the site. Uploading alone does not execute the file. This is intentionally enabled only in the lab container.
 - **JWT unverified signature:** `GET /jwt-admin`; the token payload is decoded and trusted without verifying its signature. Change `role` to `admin` in a captured token and resend it.
 
 The fleet-pulse endpoint is intentionally harmless. The SSRF exercise is completed by making the server-side fetch target loopback instead of the provided fleet service. The upload directory is disposable and is not mounted from the host.
