@@ -24,7 +24,7 @@ If Ubuntu's firewall is enabled, allow only the local network:
 sudo ufw allow from 192.168.1.0/24 to any port 8080 proto tcp
 ```
 
-Stop and remove the lab database with `docker compose down -v`.
+Stop and remove the lab database with `docker compose down -v`. Plain `docker compose down` preserves the named `db_data` volume, so it will preserve bookings, comments, and other database changes.
 
 ## Demo accounts
 
@@ -56,8 +56,17 @@ Open `/ctf` for the student mission route. The guide gives only broad objectives
 
 ## Resetting data
 
+From Ubuntu, the easiest reset is:
+
 ```bash
-docker compose down -v
+chmod +x reset-lab.sh
+./reset-lab.sh
+```
+
+This removes only the containers, networks, and named volumes belonging to this Compose project, then recreates the database from `schema.sql`.
+
+```bash
+docker compose down --volumes --remove-orphans
 docker compose up --build
 ```
 
