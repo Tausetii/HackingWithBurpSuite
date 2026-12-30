@@ -126,11 +126,16 @@ def uploaded(name):
 @app.route('/jwt-admin')
 def jwt_admin():
     token = request.cookies.get('swift_token')
-    if not token: token = jwt.encode({'user':'alice','role':'customer'}, 'training-secret', algorithm='HS256')
+    new_token = False
+    if not token:
+        token = jwt.encode({'user':'alice','role':'customer'}, 'training-secret', algorithm='HS256')
+        new_token = True
     try: claims = jwt.decode(token, options={'verify_signature': False})
     except Exception as e: return str(e), 400
     if claims.get('role') == 'admin': award('jwt')
-    return render_template('admin.html', allowed=(claims.get('role') == 'admin'), role=claims.get('role'))
+    response = make_response(render_template('admin.html', allowed=(claims.get('role') == 'admin'), role=claims.get('role')))
+    if new_token: response.set_cookie('swift_token', token, httponly=False, samesite='Lax')
+    return response
 
 @app.route('/ctf')
 def ctf():
